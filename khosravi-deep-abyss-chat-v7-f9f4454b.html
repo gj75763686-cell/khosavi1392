@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KHOSRAVI — Deep Abyss Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Vazirmatn:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-edge: #040D12;
+      --bg-center: #092635;
+      --surface-dark: #06141C;
+      --surface-user: #0B1F2C;
+      --border-subtle: rgba(148, 185, 210, 0.14);
+      --border-active: rgba(96, 165, 250, 0.45);
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #526B7A;
+      --accent-blue: #38BDF8;
+      --accent-deep: #1E3A8A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-edge);
+      background-image: radial-gradient(circle at 50% 42%, var(--bg-center) 0%, #061A24 48%, var(--bg-edge) 100%);
+      color: var(--text-primary);
+      font-family: 'Inter', 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* Faint Ambient Watermark (Empty State) */
+    .watermark {
+      position: fixed;
+      top: 48%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.8rem, 8vw, 6.5rem);
+      font-weight: 500;
+      letter-spacing: 0.35em;
+      color: rgba(241, 245, 249, 0.03);
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      z-index: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    body.has-messages .watermark {
+      opacity: 0.012;
+    }
+
+    /* App Layout */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* Top Minimal Header */
+    header {
+      height: 68px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      background: linear-gradient(to bottom, rgba(4, 13, 18, 0.85), rgba(4, 13, 18, 0));
+      backdrop-filter: blur(8px);
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .icon-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border-subtle);
+    }
+
+    .brand-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.32em;
+      color: var(--text-primary);
+      padding-left: 0.32em;
+    }
+
+    /* Slide-over History Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 10, 0.72);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 20;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 300px;
+      max-width: 82vw;
+      background: #040E14;
+      border-right: 1px solid var(--border-subtle);
+      transform: translateX(-100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 18px;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 18px;
+    }
+
+    .drawer-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .new-chat-btn {
+      width: 100%;
+      padding: 11px 14px;
+      background: rgba(9, 38, 53, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 20px;
+    }
+
+    .new-chat-btn:hover {
+      border-color: var(--border-active);
+      background: rgba(14, 54, 75, 0.7);
+    }
+
+    .session-meta {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      word-break: break-all;
+    }
+
+    /* Chat Stream Area */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      scroll-behavior: smooth;
+    }
+
+    main::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    main::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    main::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.15);
+      border-radius: 10px;
+    }
+
+    .chat-column {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      flex: 1;
+    }
+
+    /* Empty State Welcome */
+    .empty-state {
+      margin: auto 0;
+      text-align: center;
+      padding: 20px 0;
+      animation: fadeIn 0.8s ease;
+    }
+
+    .empty-subtitle {
+      font-size: 0.78rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .empty-heading {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.5rem, 3.2vw, 2.15rem);
+      font-weight: 400;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+      margin-bottom: 28px;
+    }
+
+    .starter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .chip {
+      background: rgba(6, 20, 28, 0.72);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      backdrop-filter: blur(6px);
+    }
+
+    .chip:hover {
+      color: var(--text-primary);
+      border-color: var(--border-active);
+      background: rgba(9, 38, 53, 0.8);
+      transform: translateY(-1px);
+    }
+
+    /* Messages */
+    .message {
+      animation: messageAppear 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes messageAppear {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* User Message (Right-aligned subtle dark pill) */
+    .message.user {
+      align-self: flex-end;
+      max-width: 78%;
+      background: var(--surface-user);
+      border: 1px solid var(--border-subtle);
+      padding: 13px 18px;
+      border-radius: 18px 18px 4px 18px;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    /* AI Editorial Response (Bubble-free luxury magazine layout) */
+    .message.ai {
+      align-self: flex-start;
+      width: 100%;
+      padding: 4px 0 8px;
+    }
+
+    .ai-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.26em;
+      color: var(--accent-blue);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ai-label::after {
+      content: "";
+      height: 1px;
+      width: 36px;
+      background: linear-gradient(to right, rgba(56, 189, 248, 0.45), transparent);
+    }
+
+    .ai-content {
+      font-size: 1.02rem;
+      line-height: 1.82;
+      color: var(--text-primary);
+      font-weight: 300;
+      letter-spacing: 0.01em;
+    }
+
+    .ai-content p {
+      margin-bottom: 14px;
+    }
+
+    .ai-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .ai-content strong {
+      font-weight: 500;
+      color: #FFFFFF;
+    }
+
+    .ai-content code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86em;
+      background: rgba(6, 20, 28, 0.85);
+      border: 1px solid var(--border-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #7DD3FC;
+    }
+
+    .ai-content pre {
+      background: #030A0E;
+      border: 1px solid var(--border-subtle);
+      border-left: 2px solid var(--accent-blue);
+      padding: 14px 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 14px 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: #E2E8F0;
+    }
+
+    .ai-content ul, .ai-content ol {
+      margin: 10px 0 14px 20px;
+    }
+
+    .ai-content li {
+      margin-bottom: 6px;
+    }
+
+    /* Error Callout */
+    .message.error .ai-content {
+      background: rgba(127, 29, 29, 0.16);
+      border-left: 2px solid #F87171;
+      padding: 12px 16px;
+      border-radius: 6px;
+      color: #FCA5A5;
+      font-size: 0.9rem;
+    }
+
+    /* Typing Indicator */
+    .typing-dots {
+      display: inline-flex;
+      gap: 5px;
+      padding: 8px 0;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      opacity: 0.3;
+      animation: blink 1.4s infinite both;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.25; transform: scale(0.9); }
+      40% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* Bottom Floating Composer */
+    footer {
+      padding: 12px 20px 24px;
+      background: linear-gradient(to top, rgba(4, 13, 18, 0.96) 55%, rgba(4, 13, 18, 0));
+      flex-shrink: 0;
+    }
+
+    .composer-wrapper {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .composer-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: rgba(6, 20, 28, 0.86);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 10px 12px 10px 18px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .composer-box:focus-within {
+      border-color: var(--border-active);
+      box-shadow: 0 12px 40px rgba(9, 38, 53, 0.65);
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      resize: none;
+      max-height: 160px;
+      padding: 4px 0;
+    }
+
+    textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: linear-gradient(135deg, #0C2D42, #071B29);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      background: #103B56;
+      transform: translateY(-1px);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 10px;
+      letter-spacing: 0.06em;
+    }
+
+    /* ---------- Chat tools ---------- */
+    [hidden] { display: none !important; }
+    button { font-family: inherit; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+    .app-container { height: 100dvh; }
+    .drawer { visibility: hidden; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s; }
+    .drawer.open { visibility: visible; }
+    .new-chat-btn { flex-shrink: 0; margin-bottom: 12px; }
+    .search-input, .lang-select {
+      background: rgba(6, 20, 28, 0.86); border: 1px solid var(--border-subtle); color: var(--text-primary);
+      border-radius: 10px; font-family: inherit; font-size: 0.82rem; padding: 9px 12px;
+    }
+    .search-input { width: 100%; flex-shrink: 0; margin-bottom: 10px; }
+    .history { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 12px; }
+    .history-group { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); padding: 12px 8px 6px; }
+    .history-empty { font-size: 0.8rem; color: var(--text-muted); padding: 12px 8px; }
+    .history-item { display: flex; align-items: center; border-radius: 9px; border: 1px solid transparent; }
+    .history-item:hover { background: rgba(255, 255, 255, 0.04); }
+    .history-item.active { background: rgba(9, 38, 53, 0.7); border-color: var(--border-subtle); }
+    .history-title {
+      flex: 1; min-width: 0; background: none; border: none; color: var(--text-primary); cursor: pointer;
+      font-size: 0.83rem; padding: 9px 10px; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    input.history-title { background: #030A0E; border-radius: 7px; cursor: text; }
+    .history-item .mini-btn { opacity: 0; }
+    .history-item:hover .mini-btn, .history-item:focus-within .mini-btn, .history-item.active .mini-btn { opacity: 1; }
+    .drawer-tools { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .drawer-tools label { display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; color: var(--text-secondary); }
+    .drawer-tools .new-chat-btn { margin: 0; }
+    .drawer .session-meta { margin-top: 0; }
+
+    .mini-btn {
+      background: transparent; border: none; color: var(--text-secondary); min-width: 30px; height: 30px; padding: 0 7px;
+      border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .mini-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.07); }
+    .mini-btn.on { color: var(--accent-blue); }
+
+    .turn { display: flex; flex-direction: column; }
+    .turn.user { align-items: flex-end; }
+    .turn.user .message.user { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .actions { display: flex; gap: 2px; margin-top: 4px; opacity: 0; transition: opacity 0.2s ease; }
+    .turn:hover .actions, .turn:focus-within .actions, .turn.last .actions { opacity: 1; }
+    @media (hover: none) { .actions, .history-item .mini-btn { opacity: 1; } }
+    .stopped-note { font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; }
+
+    .message.editing { width: 100%; max-width: 100%; border-radius: 16px; }
+    .message.editing textarea { width: 100%; max-height: 280px; display: block; }
+    .edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .pill-btn { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-primary); border-radius: 999px; padding: 7px 16px; font-size: 0.8rem; cursor: pointer; }
+    .pill-btn.primary { background: #103B56; border-color: var(--border-active); }
+
+    .ai-content { overflow-wrap: anywhere; }
+    .ai-content h1, .ai-content h2, .ai-content h3, .ai-content h4, .ai-content h5, .ai-content h6 { font-weight: 500; line-height: 1.45; margin: 20px 0 10px; color: #FFF; }
+    .ai-content h1 { font-size: 1.4rem; } .ai-content h2 { font-size: 1.25rem; } .ai-content h3 { font-size: 1.12rem; }
+    .ai-content h4, .ai-content h5, .ai-content h6 { font-size: 1.02rem; }
+    .ai-content > :first-child { margin-top: 0; }
+    .ai-content ul, .ai-content ol { margin: 10px 0 14px; padding-inline-start: 22px; }
+    .ai-content li > ul, .ai-content li > ol { margin: 6px 0 0; }
+    .ai-content a { color: #7DD3FC; }
+    .ai-content blockquote { border-inline-start: 2px solid var(--border-active); padding-inline-start: 14px; color: var(--text-secondary); margin: 12px 0; }
+    .ai-content hr { border: none; border-top: 1px solid var(--border-subtle); margin: 18px 0; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    .ai-content table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+    .ai-content th, .ai-content td { border: 1px solid var(--border-subtle); padding: 7px 12px; text-align: start; }
+    .ai-content th { background: rgba(9, 38, 53, 0.6); font-weight: 500; }
+    .code-block { margin: 14px 0; direction: ltr; text-align: left; border: 1px solid var(--border-subtle); border-left: 2px solid var(--accent-blue); border-radius: 8px; background: #030A0E; overflow: hidden; }
+    .code-head { display: flex; justify-content: space-between; align-items: center; padding: 3px 8px 3px 14px; border-bottom: 1px solid var(--border-subtle); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-secondary); }
+    .code-block pre { margin: 0; border: none; border-radius: 0; }
+    .ai-content pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; overflow-wrap: normal; }
+
+    .composer-box { flex-direction: column; align-items: stretch; padding-left: 10px; }
+    .composer-box.dragging { border-color: var(--accent-blue); border-style: dashed; }
+    .composer-row { display: flex; align-items: flex-end; gap: 8px; }
+    .composer-row textarea { min-width: 0; padding: 7px 0; }
+    .composer-row textarea:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .composer-row .mini-btn { height: 38px; min-width: 36px; }
+    .mini-btn.recording { color: #F87171; animation: pulse 1.2s infinite ease-in-out; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .file-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .composer-box .file-list { padding: 2px 0 4px; }
+    .turn.user .file-list { justify-content: flex-end; margin-bottom: 6px; }
+    .file-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border-subtle); background: var(--surface-user); border-radius: 10px; padding: 6px 10px; font-size: 0.78rem; max-width: 260px; }
+    .file-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; }
+    .file-chip img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; }
+    .file-chip .mini-btn { min-width: 22px; height: 22px; padding: 0; }
+    .file-hint { font-size: 0.72rem; color: #FCD34D; padding: 0 2px 6px; }
+
+    footer { position: relative; }
+    .scroll-btn { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-subtle); background: #06141C; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .toast { position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 40; background: #0B1F2C; border: 1px solid var(--border-active); border-radius: 10px; padding: 10px 16px; font-size: 0.82rem; max-width: 90vw; text-align: center; }
+    @media (max-width: 560px) { main { padding-inline: 14px; } footer { padding-inline: 12px; } .message.user { max-width: 90%; } }
+    @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } .typing-dots span { opacity: 0.8; } }
+  </style>
+</head>
+<body>
+
+  <!-- Background Watermark -->
+  <div class="watermark">KHOSRAVI</div>
+
+  <!-- Slide-Over Session Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-header">
+      <span class="drawer-title">Session Control</span>
+      <button class="icon-btn" id="closeDrawerBtn" aria-label="Close menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <button class="new-chat-btn" id="newChatBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+      </svg>
+      New Conversation
+    </button>
+
+    <input type="search" class="search-input" id="searchInput" placeholder="Search chats..." aria-label="Search chats" dir="auto">
+    <nav class="history" id="historyList" aria-label="Chat history"></nav>
+
+    <div class="drawer-tools">
+      <label>Voice language
+        <select class="lang-select" id="voiceLang">
+          <option value="fa-IR">فارسی</option>
+          <option value="en-US">English</option>
+        </select>
+      </label>
+      <button class="new-chat-btn" id="exportBtn">Export chat (.md)</button>
+      <button class="new-chat-btn" id="telegramBtn">Connect n8n</button>
+    </div>
+
+    <div class="session-meta">
+      <div>ENDPOINT: N8N WEBHOOK</div>
+      <div id="sessionIdDisplay" style="margin-top: 6px; color: #94A3B8;"></div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" dir="auto" hidden></div>
+
+  <!-- Main Interface -->
+  <div class="app-container">
+    <header>
+      <button class="icon-btn" id="openDrawerBtn" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M4 8h16M4 16h10" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="brand-center">
+        <div class="brand-title">KHOSRAVI</div>
+      </div>
+
+      <button class="icon-btn" id="headerResetBtn" title="New chat (Ctrl+Shift+O)" aria-label="New chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <main id="chatScroll">
+      <div class="chat-column" id="chatColumn">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-subtitle">Deep Abyss Intelligence</div>
+          <h1 class="empty-heading">How may I assist your inquiry?</h1>
+          <div class="starter-chips">
+            <button class="chip" data-prompt="Draft an executive brief on AI strategy for luxury enterprises.">Executive AI Strategy</button>
+            <button class="chip" data-prompt="Analyze current global macroeconomic shifts in concise bullet points.">Macroeconomic Brief</button>
+            <button class="chip" data-prompt="Summarize key architectural principles for scalable cloud systems.">System Architecture</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <button class="scroll-btn" id="scrollBtn" aria-label="Scroll to bottom" hidden></button>
+      <div class="composer-wrapper">
+        <div class="composer-box" id="composerBox">
+          <div class="file-list" id="fileTray" hidden></div>
+          <div class="file-hint" id="imageHint" dir="rtl" hidden>برای خواندن تصویر، workflow در n8n باید فیلد files را پردازش کند.</div>
+          <div class="composer-row">
+            <button class="mini-btn" id="attachBtn" title="Attach files" aria-label="Attach files"></button>
+            <input type="file" id="fileInput" multiple hidden accept="image/*,text/*,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.py,.java,.c,.cpp,.cs,.php,.sql,.sh">
+            <textarea id="promptInput" rows="1" dir="auto" placeholder="Enter your message to KHOSRAVI..."></textarea>
+            <button class="mini-btn" id="micBtn" title="Voice input" aria-label="Voice input"></button>
+            <button class="send-btn" id="sendBtn" aria-label="Send message"></button>
+          </div>
+        </div>
+        <div class="footer-note">KHOSRAVI INTELLIGENCE &bull; CONNECTED TO N8N ENDPOINT</div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const WEBHOOK_URL = "https://dpihhthgwur.app.n8n.cloud/webhook/f9f4454b-5f26-47a5-b995-ed433af26537";
+    const FEED_URL = "https://dpihhthgwur.app.n8n.cloud/webhook/khosravi1234-telegram-feed";
+    const AUTO_SYNC_MS = 60000; // each sync uses one n8n execution; 0 turns auto sync off
+    const STORE_KEY = "khosravi_conversations_v1";
+    const MAX_FILES = 5, MAX_TEXT_BYTES = 200 * 1024, MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+    const $ = (id) => document.getElementById(id);
+    const chatColumn = $("chatColumn"), chatScroll = $("chatScroll"), emptyState = $("emptyState");
+    const promptInput = $("promptInput"), sendBtn = $("sendBtn"), micBtn = $("micBtn");
+    const drawer = $("drawer"), drawerBackdrop = $("drawerBackdrop");
+    const historyList = $("historyList"), searchInput = $("searchInput");
+    const fileInput = $("fileInput"), fileTray = $("fileTray"), composerBox = $("composerBox");
+    const scrollBtn = $("scrollBtn"), voiceLang = $("voiceLang");
+
+    const svg = (d, size = 16) =>
+      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const ICONS = {
+      copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
+      check: svg('<path d="M5 12l5 5 9-10"/>'),
+      edit: svg('<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>'),
+      retry: svg('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/>'),
+      speak: svg('<path d="M4 9v6h4l5 4V5L8 9H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/>'),
+      trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 14),
+      pen: svg('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>', 14),
+      close: svg('<path d="M18 6L6 18M6 6l12 12"/>', 13),
+      clip: svg('<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>', 19),
+      mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 19),
+      send: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 17),
+      stop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>',
+      down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>')
+    };
+    $("attachBtn").innerHTML = ICONS.clip;
+    micBtn.innerHTML = ICONS.mic;
+    scrollBtn.innerHTML = ICONS.down;
+
+    /* ---------- Storage ---------- */
+    const uid = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+    const newSessionId = () => "khosravi-" + uid();
+    function readStore(store, key) { try { return store.getItem(key); } catch (_) { return null; } }
+    function writeStore(store, key, value) {
+      try { value === null ? store.removeItem(key) : store.setItem(key, value); return true; } catch (_) { return false; }
+    }
+    function loadConversations() {
+      try {
+        const list = JSON.parse(readStore(localStorage, STORE_KEY) || "[]");
+        return Array.isArray(list) ? list.filter((c) => c && Array.isArray(c.messages)) : [];
+      } catch (_) { return []; }
+    }
+    let conversations = loadConversations();
+    let activeId = null;
+    let draftSessionId = newSessionId();
+    let pendingFiles = [];
+    let run = null; // the reply currently being generated
+    let storageWarned = false;
+
+    const activeConv = () => conversations.find((c) => c.id === activeId) || null;
+
+    function save() {
+      // Full image data is kept only in memory; history stores the thumbnail.
+      const json = JSON.stringify(conversations, (key, value) => (key === "data" ? undefined : value));
+      const saved = writeStore(localStorage, STORE_KEY, json);
+      if (!saved && !storageWarned) {
+        storageWarned = true;
+        toast("Chat history could not be saved (browser storage is full or blocked).");
+      }
+      return saved;
+    }
+
+    /* ---------- UI helpers ---------- */
+    let toastTimer;
+    function toast(text) {
+      const el = $("toast");
+      el.textContent = text;
+      el.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => (el.hidden = true), 4200);
+    }
+
+    async function copyText(text, btn) {
+      let ok = true;
+      try { await navigator.clipboard.writeText(text); }
+      catch (_) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        ok = document.execCommand("copy");
+        area.remove();
+      }
+      if (!ok) return toast("Copy failed.");
+      if (btn) {
+        const old = btn.innerHTML;
+        if (btn.dataset.copying) return;
+        btn.dataset.copying = "1";
+        btn.innerHTML = ICONS.check;
+        setTimeout(() => { btn.innerHTML = old; delete btn.dataset.copying; }, 1400);
+      }
+    }
+
+    function actionButton(icon, label, onClick) {
+      const b = document.createElement("button");
+      b.className = "mini-btn";
+      b.type = "button";
+      b.title = label;
+      b.setAttribute("aria-label", label);
+      b.innerHTML = icon;
+      b.addEventListener("click", (e) => { e.stopPropagation(); onClick(b); });
+      return b;
+    }
+
+    /* ---------- Safe Markdown formatter ---------- */
+    const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    function textDir(s) {
+      const m = s.match(/[A-Za-z֐-ࣿיִ-﷿ﹰ-ﻼ]/);
+      return m && !/[A-Za-z]/.test(m[0]) ? "rtl" : "ltr";
+    }
+
+    function inline(raw) {
+      const kept = [];
+      const keep = (html) => `\u0000${kept.push(html) - 1}\u0000`;
+      let s = escapeHtml(raw);
+      s = s.replace(/`([^`]+)`/g, (_, c) => keep(`<code dir="ltr">${c}</code>`));
+      s = s.replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/g, (_, label, url) =>
+        keep(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`));
+      s = s.replace(/https?:\/\/[^\s<\u0000]*[^\s<\u0000.,;:!?)\]،؛]/g, (url) =>
+        keep(`<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`));
+      s = s.replace(/\*\*([^*]+(?:\*(?!\*)[^*]+)*)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/(^|[^*])\*(?!\s)([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
+      s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+      const restore = (t) => t.replace(/\u0000(\d+)\u0000/g, (_, i) => restore(kept[+i]));
+      return restore(s);
+    }
+
+    const LIST_RE = /^(\s*)([-*+]|\d+[.)]|[۰-۹]+[.)])\s+(.*)$/;
+    const isTableDivider = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l) && l.includes("|");
+    const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+
+    function formatEditorialText(raw) {
+      const lines = String(raw).replace(/\u0000/g, "").replace(/\r\n?/g, "\n").split("\n");
+      let html = "", i = 0, para = [];
+      const flush = () => {
+        if (para.length) html += `<p dir="${textDir(para.join(" "))}">${para.map(inline).join("<br>")}</p>`;
+        para = [];
+      };
+      function list() {
+        const first = lines[i].match(LIST_RE);
+        const indent = first[1].length;
+        const ordered = !/^[-*+]$/.test(first[2]);
+        const tag = ordered ? "ol" : "ul";
+        const start = ordered && /^\d/.test(first[2]) ? ` start="${parseInt(first[2], 10)}"` : "";
+        let items = "";
+        while (i < lines.length) {
+          const m = lines[i].match(LIST_RE);
+          if (!m || m[1].length < indent || (m[1].length === indent && !/^[-*+]$/.test(m[2]) !== ordered)) break;
+          i++;
+          let body = inline(m[3]);
+          while (i < lines.length) {
+            const next = lines[i].match(LIST_RE);
+            if (next && next[1].length > indent) body += list();
+            else if (!next && /^\s{2,}\S/.test(lines[i]) && !/^\s*```/.test(lines[i])) body += "<br>" + inline(lines[i++].trim());
+            else break;
+          }
+          items += `<li>${body}</li>`;
+          // allow blank lines between items of the same list
+          let j = i;
+          while (j < lines.length && !lines[j].trim()) j++;
+          const after = j < lines.length && lines[j].match(LIST_RE);
+          if (after && after[1].length >= indent) i = j;
+        }
+        return `<${tag}${start} dir="${textDir(first[3])}">${items}</${tag}>`;
+      }
+      while (i < lines.length) {
+        const line = lines[i];
+        let m;
+        if ((m = line.match(/^\s*```\s*([^\s`]*)\s*$/))) {
+          flush();
+          const code = [];
+          i++;
+          while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i++]);
+          i++;
+          html += `<div class="code-block"><div class="code-head"><span>${escapeHtml(m[1] || "code")}</span><button type="button" class="mini-btn code-copy" aria-label="Copy code">${ICONS.copy}</button></div><pre><code>${escapeHtml(code.join("\n"))}</code></pre></div>`;
+        } else if (!line.trim()) { flush(); i++; }
+        else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
+          flush();
+          html += `<h${m[1].length} dir="${textDir(m[2])}">${inline(m[2])}</h${m[1].length}>`;
+          i++;
+        } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); html += "<hr>"; i++; }
+        else if (line.includes("|") && i + 1 < lines.length && isTableDivider(lines[i + 1])) {
+          flush();
+          const head = cells(line);
+          i += 2;
+          let body = "";
+          while (i < lines.length && lines[i].includes("|") && lines[i].trim())
+            body += `<tr>${cells(lines[i++]).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`;
+          html += `<div class="table-wrap" dir="${textDir(head.join(" "))}"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+        } else if (/^\s*>/.test(line)) {
+          flush();
+          const quote = [];
+          while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ""));
+          html += `<blockquote dir="${textDir(quote.join(" "))}">${quote.map(inline).join("<br>")}</blockquote>`;
+        } else if (LIST_RE.test(line)) { flush(); html += list(); }
+        else { para.push(line); i++; }
+      }
+      flush();
+      return html;
+    }
+
+    /* ---------- Rendering ---------- */
+    const nearBottom = () => chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight < 90;
+    function scrollToBottom() { chatScroll.scrollTo({ top: chatScroll.scrollHeight, behavior: "instant" }); updateScrollBtn(); }
+    function updateScrollBtn() { scrollBtn.hidden = !activeConv() || nearBottom(); }
+
+    function fileChip(file, onRemove) {
+      const chip = document.createElement("div");
+      chip.className = "file-chip";
+      if (file.thumb) {
+        const img = document.createElement("img");
+        img.src = file.thumb;
+        img.alt = "";
+        chip.appendChild(img);
+      }
+      const name = document.createElement("span");
+      name.textContent = file.name;
+      chip.appendChild(name);
+      if (onRemove) chip.appendChild(actionButton(ICONS.close, "Remove file", onRemove));
+      return chip;
+    }
+
+    function userTurn(msg, index) {
+      const turn = document.createElement("div");
+      turn.className = "turn user";
+      if (msg.files && msg.files.length) {
+        const list = document.createElement("div");
+        list.className = "file-list";
+        msg.files.forEach((f) => list.appendChild(fileChip(f)));
+        turn.appendChild(list);
+      }
+      if (msg.text) {
+        const bubble = document.createElement("div");
+        bubble.className = "message user";
+        bubble.dir = "auto";
+        bubble.textContent = msg.text;
+        turn.appendChild(bubble);
+      }
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      if (msg.text) actions.appendChild(actionButton(ICONS.copy, "Copy", (b) => copyText(msg.text, b)));
+      actions.appendChild(actionButton(ICONS.edit, "Edit message", () => startEdit(turn, msg, index)));
+      turn.appendChild(actions);
+      return turn;
+    }
+
+    function aiTurn(msg, isLast) {
+      const turn = document.createElement("div");
+      turn.className = "turn" + (isLast ? " last" : "");
+      const div = document.createElement("div");
+      div.className = msg.error ? "message ai error" : "message ai";
+      div.innerHTML = `<div class="ai-label">${msg.error ? "CONNECTION NOTICE" : "KHOSRAVI"}</div><div class="ai-content"></div>`;
+      const content = div.querySelector(".ai-content");
+      content.innerHTML = formatEditorialText(msg.text);
+      content.hidden = !msg.text;
+      turn.appendChild(div);
+      if (msg.stopped) {
+        const note = document.createElement("div");
+        note.className = "stopped-note";
+        note.textContent = "Response stopped.";
+        turn.appendChild(note);
+      }
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      if (msg.text) actions.appendChild(actionButton(ICONS.copy, "Copy", (b) => copyText(msg.text, b)));
+      if (msg.text && !msg.error && "speechSynthesis" in window)
+        actions.appendChild(actionButton(ICONS.speak, "Read aloud", (b) => speak(msg.text, b)));
+      if (isLast && !msg.remoteId) actions.appendChild(actionButton(ICONS.retry, msg.error ? "Retry" : "Regenerate", regenerate));
+      turn.appendChild(actions);
+      return turn;
+    }
+
+    function renderChat() {
+      stopSpeaking();
+      const conv = activeConv();
+      chatColumn.innerHTML = "";
+      document.body.classList.toggle("has-messages", !!conv);
+      if (!conv) {
+        chatColumn.appendChild(emptyState);
+        chatScroll.scrollTop = 0;
+      } else {
+        conv.messages.forEach((msg, i) => {
+          const isLast = i === conv.messages.length - 1;
+          chatColumn.appendChild(msg.role === "user" ? userTurn(msg, i) : aiTurn(msg, isLast));
+        });
+        // A request interrupted by closing the page leaves a question without an answer.
+        const last = conv.messages[conv.messages.length - 1];
+        if (!run && last && last.role === "user") chatColumn.lastChild.querySelector(".actions")
+          .appendChild(actionButton(ICONS.retry, "Retry", regenerate));
+      }
+      $("sessionIdDisplay").textContent = "SESSION: " + (conv ? conv.sessionId : draftSessionId);
+      updateScrollBtn();
+    }
+
+    function renderHistory() {
+      const query = searchInput.value.trim().toLowerCase();
+      const list = conversations
+        .filter((c) => !query || c.title.toLowerCase().includes(query) || c.messages.some((m) => m.text.toLowerCase().includes(query)))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+      historyList.innerHTML = "";
+      if (!list.length) {
+        historyList.innerHTML = `<div class="history-empty">${query ? "No matching chats." : "No conversations yet."}</div>`;
+        return;
+      }
+      const today = new Date().setHours(0, 0, 0, 0);
+      let group = "";
+      list.forEach((conv) => {
+        const t = conv.updatedAt;
+        const label = t >= today ? "Today" : t >= today - 864e5 ? "Yesterday" : t >= today - 6 * 864e5 ? "Previous 7 days" : "Older";
+        if (label !== group) {
+          group = label;
+          const h = document.createElement("div");
+          h.className = "history-group";
+          h.textContent = label;
+          historyList.appendChild(h);
+        }
+        const row = document.createElement("div");
+        row.className = "history-item" + (conv.id === activeId ? " active" : "");
+        const title = document.createElement("button");
+        title.className = "history-title";
+        title.dir = "auto";
+        title.textContent = conv.title;
+        title.addEventListener("click", () => openConversation(conv.id));
+        row.append(title,
+          actionButton(ICONS.pen, "Rename", () => rename(conv, title)),
+          actionButton(ICONS.trash, "Delete", () => removeConversation(conv)));
+        historyList.appendChild(row);
+      });
+    }
+
+    /* ---------- Conversations ---------- */
+    function openConversation(id) {
+      stopGeneration();
+      activeId = id;
+      if (!id) draftSessionId = newSessionId();
+      writeStore(sessionStorage, "khosravi_active", id);
+      renderChat();
+      renderHistory();
+      closeDrawer();
+      if (id) scrollToBottom();
+    }
+
+    function newChat() {
+      openConversation(null);
+      promptInput.value = "";
+      pendingFiles = [];
+      renderFiles();
+      resizeInput();
+      promptInput.focus();
+    }
+
+    function rename(conv, titleEl) {
+      const input = document.createElement("input");
+      input.className = "history-title";
+      input.dir = "auto";
+      input.value = conv.title;
+      input.maxLength = 80;
+      let done = false;
+      const finish = (keep) => {
+        if (done) return;
+        done = true;
+        if (keep && input.value.trim()) { conv.title = input.value.trim(); save(); }
+        renderHistory();
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) finish(true);
+        if (e.key === "Escape") { e.stopPropagation(); finish(false); }
+      });
+      input.addEventListener("blur", () => finish(true));
+      titleEl.replaceWith(input);
+      input.select();
+    }
+
+    function removeConversation(conv) {
+      if (!confirm(`Delete "${conv.title}"?`)) return;
+      if (conv.id === activeId) stopGeneration();
+      conversations = conversations.filter((c) => c.id !== conv.id);
+      save();
+      if (conv.id === activeId) {
+        activeId = null;
+        draftSessionId = newSessionId();
+        writeStore(sessionStorage, "khosravi_active", null);
+        renderChat();
+      }
+      renderHistory();
+    }
+
+    function exportChat() {
+      const conv = activeConv();
+      if (!conv) return toast("Open a conversation to export it.");
+      const body = conv.messages.filter((m) => !m.error).map((m) => {
+        const files = (m.files || []).map((f) => `[File: ${f.name}]`).join("\n");
+        return `## ${m.role === "user" ? "You" : "KHOSRAVI"}\n\n${[files, m.text].filter(Boolean).join("\n\n")}`;
+      }).join("\n\n");
+      const url = URL.createObjectURL(new Blob([`# ${conv.title}\n\n${body}\n`], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (conv.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "chat") + ".md";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* ---------- Drawer ---------- */
+    function openDrawer() { renderHistory(); drawer.classList.add("open"); drawerBackdrop.classList.add("open"); }
+    function closeDrawer() { drawer.classList.remove("open"); drawerBackdrop.classList.remove("open"); }
+
+    /* ---------- Sending & receiving ---------- */
+    function updateSendButton() {
+      const busy = !!run;
+      sendBtn.innerHTML = busy ? ICONS.stop : ICONS.send;
+      sendBtn.setAttribute("aria-label", busy ? "Stop generating" : "Send message");
+      sendBtn.title = busy ? "Stop (Esc)" : "Send";
+      sendBtn.disabled = !busy && !promptInput.value.trim() && !pendingFiles.length;
+    }
+
+    function resizeInput() {
+      promptInput.style.height = "auto";
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + "px";
+      updateSendButton();
+    }
+
+    function submitMessage(text, files) {
+      let conv = activeConv();
+      if (!conv) {
+        const title = (text || files[0].name).replace(/\s+/g, " ");
+        conv = { id: uid(), title: title.length > 48 ? title.slice(0, 48) + "…" : title, sessionId: draftSessionId, createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+        conversations.push(conv);
+        activeId = conv.id;
+        writeStore(sessionStorage, "khosravi_active", conv.id);
+      }
+      conv.messages.push({ role: "user", text, files });
+      generate(conv);
+    }
+
+    function handleSend() {
+      const text = promptInput.value.trim();
+      if (run || (!text && !pendingFiles.length)) return;
+      stopListening();
+      const files = pendingFiles;
+      pendingFiles = [];
+      promptInput.value = "";
+      renderFiles();
+      resizeInput();
+      submitMessage(text, files);
+    }
+
+    function regenerate() {
+      const conv = activeConv();
+      if (!conv || run) return;
+      while (conv.messages.length && conv.messages[conv.messages.length - 1].role === "ai") conv.messages.pop();
+      if (conv.messages.length) generate(conv);
+    }
+
+    function startEdit(turn, msg, index) {
+      if (run) return toast("Stop the current response before editing.");
+      renderChat(); // closes any other open editor
+      turn = chatColumn.children[index];
+      const box = document.createElement("div");
+      box.className = "message user editing";
+      box.innerHTML = `<textarea dir="auto" aria-label="Edit message"></textarea>
+        <div class="edit-actions"><button type="button" class="pill-btn">Cancel</button><button type="button" class="pill-btn primary">Send</button></div>`;
+      const area = box.querySelector("textarea");
+      const [cancel, send] = box.querySelectorAll("button");
+      area.value = msg.text;
+      turn.replaceChildren(box);
+      const grow = () => { area.style.height = "auto"; area.style.height = Math.min(area.scrollHeight, 280) + "px"; };
+      const commit = () => {
+        const text = area.value.trim();
+        const files = msg.files || [];
+        if (run || (!text && !files.length)) return;
+        const conv = activeConv();
+        conv.messages.splice(index);
+        submitMessage(text, files);
+      };
+      area.addEventListener("input", grow);
+      area.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); commit(); }
+        if (e.key === "Escape") renderChat();
+      });
+      cancel.addEventListener("click", renderChat);
+      send.addEventListener("click", commit);
+      grow();
+      area.focus();
+    }
+
+    function sanitizeTemplateExpressions(text) {
+      if (typeof text !== "string") return "";
+      const trimmed = text.trim();
+      if (/^\{\{\s*\$json\.[\w.\[\]'"]+\s*\}\}$/.test(trimmed)) {
+        return "n8n returned an unevaluated expression instead of the actual AI reply. Please enable Expression mode (=) on the 'reply' field in your n8n Respond to Webhook node.";
+      }
+      return text.replace(/\{\{\s*\$json\.[\w.\[\]'"]+\s*\}\}/g, "").trim();
+    }
+
+    function extractReply(data) {
+      if (typeof data === "string") {
+        const cleaned = sanitizeTemplateExpressions(data);
+        return cleaned || "Received an empty response from the webhook.";
+      }
+      if (Array.isArray(data) && data.length > 0) {
+        return extractReply(data[0]);
+      }
+      if (data && typeof data === "object") {
+        const rawCandidate =
+          data.reply !== undefined ? data.reply :
+          data.output !== undefined ? data.output :
+          data.text !== undefined ? data.text :
+          data.message !== undefined ? data.message :
+          data.response !== undefined ? data.response :
+          null;
+
+        if (rawCandidate !== null) {
+          if (typeof rawCandidate === "string") {
+            const cleaned = sanitizeTemplateExpressions(rawCandidate);
+            return cleaned || "Received an empty reply field from n8n.";
+          }
+          return extractReply(rawCandidate);
+        }
+        return sanitizeTemplateExpressions(JSON.stringify(data, null, 2));
+      }
+      return "Received an empty response from the webhook.";
+    }
+
+    function buildPayload(conv, msg) {
+      const files = msg.files || [];
+      let input = msg.text || "Please review the attached file(s).";
+      files.filter((f) => f.kind === "text").forEach((f) => {
+        input += `\n\n--- File: ${f.name} ---\n${f.content}\n--- End of file ---`;
+      });
+      const payload = { chatInput: input, message: input, sessionId: conv.sessionId };
+      const images = files.filter((f) => f.kind === "image" && f.data);
+      if (images.length) payload.files = images.map((f) => ({ name: f.name, type: f.type, data: f.data }));
+      if (images.length) payload.file = { name: images[0].name, mimeType: images[0].type, data: images[0].data };
+      if (images.length < files.filter((f) => f.kind === "image").length)
+        toast("An older image is no longer available. Attach it again to resend it.");
+      return payload;
+    }
+
+    async function requestReply(payload, signal) {
+      try {
+        const headers = { "Content-Type": "application/json", "Accept": "application/json, text/plain" };
+        const key = readStore(localStorage, FEED_KEY);
+        if (key) headers["X-Feed-Key"] = key;
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+          signal
+        });
+        const rawBody = await response.text();
+
+        if (response.status === 401 || response.status === 403)
+          return { error: true, text: "دسترسی رد شد. از منو دکمه Connect n8n را بزنید، کلید را وارد کنید و دوباره تلاش کنید." };
+
+        if (!response.ok) {
+          let detail = rawBody;
+          try {
+            const parsedErr = JSON.parse(rawBody);
+            detail = parsedErr.message || parsedErr.hint || parsedErr.error || rawBody;
+          } catch (_) {}
+          const text = response.status === 500
+            ? `Server Error (HTTP 500): The n8n workflow encountered an internal execution error while processing your request.\n\nDetails: ${detail || "Check the execution log in n8n for node errors."}`
+            : `Webhook returned HTTP ${response.status}.\nMake sure "Listen for test event" is active in your n8n workflow.\n\nDetails: ${detail}`;
+          return { text, error: true };
+        }
+
+        let parsedData = rawBody;
+        try { parsedData = JSON.parse(rawBody); } catch (_) { /* plain text */ }
+        return { text: extractReply(parsedData) };
+      } catch (err) {
+        const isFetchFailure = err instanceof TypeError || /failed to fetch|networkerror/i.test(err.message || "");
+        return {
+          error: true,
+          text: isFetchFailure
+            ? `Connection Error (Failed to fetch): Unable to reach the n8n Webhook. Please check that your internet connection is active, CORS is allowed on the n8n Webhook node, and "Listen for test event" is enabled in n8n.`
+            : `Unexpected Error: ${err.message}`
+        };
+      }
+    }
+
+    async function generate(conv) {
+      const userMsg = conv.messages[conv.messages.length - 1];
+      conv.updatedAt = Date.now();
+      const mine = (run = { controller: new AbortController(), conv, msg: null, shown: 0, timer: null });
+      save();
+      renderChat();
+      renderHistory();
+      updateSendButton();
+
+      const typing = document.createElement("div");
+      typing.className = "message ai";
+      typing.id = "typingIndicator";
+      typing.innerHTML = `<div class="ai-label">KHOSRAVI</div><div class="typing-dots" aria-label="Generating"><span></span><span></span><span></span></div>`;
+      chatColumn.appendChild(typing);
+      scrollToBottom();
+
+      const result = await requestReply(buildPayload(conv, userMsg), mine.controller.signal);
+      if (run !== mine) return; // stopped by the user
+
+      const msg = { role: "ai", text: result.text, error: !!result.error };
+      conv.messages.push(msg);
+      conv.updatedAt = Date.now();
+      mine.msg = msg;
+      save();
+      typing.remove();
+
+      if (msg.error || matchMedia("(prefers-reduced-motion: reduce)").matches) return finishRun();
+
+      // Progressive "typing" reveal of the received reply.
+      const turn = aiTurn(msg, true);
+      turn.querySelector(".actions").hidden = true;
+      const content = turn.querySelector(".ai-content");
+      content.innerHTML = "";
+      chatColumn.appendChild(turn);
+      const duration = Math.min(6000, Math.max(300, msg.text.length * 9));
+      const started = performance.now();
+      mine.timer = setInterval(() => {
+        const part = Math.min(1, (performance.now() - started) / duration);
+        mine.shown = Math.ceil(msg.text.length * part);
+        const follow = nearBottom();
+        content.innerHTML = formatEditorialText(msg.text.slice(0, mine.shown));
+        if (follow) scrollToBottom(); else updateScrollBtn();
+        if (part === 1) finishRun();
+      }, 40);
+    }
+
+    function finishRun() {
+      if (!run) return;
+      clearInterval(run.timer);
+      const follow = nearBottom();
+      const top = chatScroll.scrollTop;
+      run = null;
+      renderChat();
+      renderHistory();
+      updateSendButton();
+      if (follow) scrollToBottom(); else { chatScroll.scrollTo({ top, behavior: "instant" }); updateScrollBtn(); }
+    }
+
+    function stopGeneration() {
+      if (!run) return;
+      const { controller, conv, msg, shown } = run;
+      controller.abort();
+      if (msg) {
+        if (shown < msg.text.length) { msg.text = msg.text.slice(0, shown); msg.stopped = true; }
+      } else {
+        conv.messages.push({ role: "ai", text: "", stopped: true });
+      }
+      save();
+      finishRun();
+    }
+
+    /* ---------- Attachments ---------- */
+    function renderFiles() {
+      fileTray.innerHTML = "";
+      pendingFiles.forEach((f, i) => fileTray.appendChild(fileChip(f, () => {
+        pendingFiles.splice(i, 1);
+        renderFiles();
+      })));
+      fileTray.hidden = !pendingFiles.length;
+      $("imageHint").hidden = !pendingFiles.some((f) => f.kind === "image");
+      updateSendButton();
+    }
+
+    const readAs = (file, method) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader[method](file);
+    });
+
+    function makeThumb(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 96 / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.onerror = () => resolve("");
+        img.src = dataUrl;
+      });
+    }
+
+    async function addFiles(list) {
+      for (const file of Array.from(list)) {
+        if (pendingFiles.length >= MAX_FILES) { toast(`You can attach up to ${MAX_FILES} files.`); break; }
+        const isImage = /^image\//.test(file.type);
+        const isText = /^text\/|json|xml|javascript/.test(file.type) || /\.(txt|md|csv|tsv|json|xml|ya?ml|log|html?|css|js|ts|py|java|c|cpp|cs|php|sql|sh)$/i.test(file.name);
+        if (!isImage && !isText) { toast(`${file.name}: only images and text files are supported.`); continue; }
+        if (file.size > (isImage ? MAX_IMAGE_BYTES : MAX_TEXT_BYTES)) { toast(`${file.name} is too large (max ${isImage ? "4 MB" : "200 KB"}).`); continue; }
+        try {
+          if (isImage) {
+            const data = await readAs(file, "readAsDataURL");
+            pendingFiles.push({ kind: "image", name: file.name, type: file.type, data, thumb: await makeThumb(data) });
+          } else {
+            pendingFiles.push({ kind: "text", name: file.name, type: file.type, content: await readAs(file, "readAsText") });
+          }
+        } catch (_) { toast(`Could not read ${file.name}.`); }
+        renderFiles();
+      }
+    }
+
+    /* ---------- Voice input & read aloud ---------- */
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    function stopListening() {
+      if (!recognition) return;
+      recognition.onresult = null;
+      recognition.abort();
+      recognition = null;
+      micBtn.classList.remove("recording");
+    }
+    function toggleMic() {
+      if (recognition) return recognition.stop();
+      if (!Recognition) return toast("Voice input is not supported in this browser. Try Chrome or Edge.");
+      const base = promptInput.value ? promptInput.value.trimEnd() + " " : "";
+      const rec = new Recognition();
+      rec.lang = voiceLang.value;
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (e) => {
+        promptInput.value = base + Array.from(e.results, (r) => r[0].transcript).join("");
+        resizeInput();
+      };
+      rec.onerror = (e) => {
+        if (e.error === "aborted") return;
+        const messages = {
+          "not-allowed": "Microphone access was blocked. Allow it in the browser settings.",
+          network: "The speech service could not be reached. Check your internet connection.",
+          "no-speech": "No speech was detected."
+        };
+        toast(messages[e.error] || `Voice input error: ${e.error}`);
+      };
+      rec.onend = () => { if (recognition === rec) { recognition = null; micBtn.classList.remove("recording"); } };
+      try {
+        rec.start();
+        recognition = rec;
+        micBtn.classList.add("recording");
+      } catch (_) { toast("Voice input could not start."); }
+    }
+
+    let speakingBtn = null;
+    function stopSpeaking() {
+      if (speakingBtn) { speakingBtn.classList.remove("on"); speakingBtn = null; window.speechSynthesis.cancel(); }
+    }
+    function speak(text, btn) {
+      const wasThis = speakingBtn === btn;
+      stopSpeaking();
+      if (wasThis) return;
+      const lang = textDir(text) === "rtl" ? "fa" : "en";
+      const voices = speechSynthesis.getVoices();
+      const voice = voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+      if (!voice && lang === "fa") return toast("No Persian voice is installed in this browser.");
+      const utterance = new SpeechSynthesisUtterance(text.replace(/```[\s\S]*?```/g, " ").replace(/[*#`>|_~]/g, ""));
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice ? voice.lang : "en-US";
+      utterance.onend = utterance.onerror = () => { if (speakingBtn === btn) { btn.classList.remove("on"); speakingBtn = null; } };
+      speakingBtn = btn;
+      btn.classList.add("on");
+      speechSynthesis.speak(utterance);
+    }
+
+    /* ---------- Telegram sync ---------- */
+    const FEED_KEY = "khosravi_feed_key", FEED_CURSOR = "khosravi_feed_cursor";
+    const REPORTS_CHAT_ID = "sheet_reports"; // daily reports coming from Google Sheets
+    let syncing = false, lastSync = 0;
+
+    const updateTelegramBtn = () =>
+      ($("telegramBtn").textContent = readStore(localStorage, FEED_KEY) ? "Sync n8n" : "Connect n8n");
+
+    // Never re-render while a reply is being generated or something is being edited.
+    const uiBusy = () => !!run || !!chatColumn.querySelector(".editing") || !!historyList.querySelector("input");
+
+    function mergeTelegram(rows, touched) {
+      let added = 0;
+      rows.forEach((row) => {
+        const chatId = String(row.chatId);
+        const remoteId = `${row.id}:${row.time}`;
+        const time = Date.parse(row.time) || Date.now();
+        let conv = conversations.find((c) => c.telegramChatId === chatId);
+        if (!conv) {
+          conv = { id: uid(), title: chatId === REPORTS_CHAT_ID ? String(row.sender || "Daily reports") : `Telegram · ${row.sender || chatId}`, sessionId: `tg_${chatId}`, telegramChatId: chatId, createdAt: time, updatedAt: time, messages: [] };
+          conversations.push(conv);
+        }
+        if (conv.messages.some((m) => m.remoteId === remoteId)) return;
+        conv.messages.push(
+          { role: "user", text: String(row.message || ""), files: row.fileName ? [{ name: String(row.fileName) }] : [], remoteId },
+          { role: "ai", text: String(row.reply || ""), remoteId }
+        );
+        conv.updatedAt = Math.max(conv.updatedAt, time);
+        touched.add(conv.id);
+        added++;
+      });
+      return added;
+    }
+
+    async function syncTelegram(manual) {
+      const key = readStore(localStorage, FEED_KEY);
+      if (!key || syncing) return;
+      if (uiBusy()) { if (manual) toast("Finish the current reply or edit, then sync."); return; }
+      syncing = true;
+      lastSync = Date.now();
+      const touched = new Set();
+      let added = 0;
+      try {
+        for (;;) {
+          const after = Number(readStore(localStorage, FEED_CURSOR)) || 0;
+          const response = await fetch(`${FEED_URL}?after=${after}`, {
+            headers: { "X-Feed-Key": key, "Accept": "application/json" },
+            signal: AbortSignal.timeout(20000)
+          });
+          if (response.status === 401 || response.status === 403) {
+            writeStore(localStorage, FEED_KEY, null);
+            toast("Access key was rejected. Connect again.");
+            break;
+          }
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          if (!Array.isArray(data.messages)) throw new Error("unexpected response");
+          if (uiBusy() || !data.messages.length) break;
+          added += mergeTelegram(data.messages, touched);
+          const last = Math.max(...data.messages.map((m) => Number(m.id) || 0));
+          if (!save() || last <= after) break;
+          writeStore(localStorage, FEED_CURSOR, String(last));
+          if (data.messages.length < 100) break;
+        }
+        if (manual && !added && readStore(localStorage, FEED_KEY)) toast("No new messages.");
+      } catch (err) {
+        if (manual) toast(`Sync failed (${err.message}). Check that the n8n workflow is active.`);
+      } finally {
+        syncing = false;
+        updateTelegramBtn();
+        if (added && !uiBusy()) {
+          const follow = nearBottom();
+          if (touched.has(activeId)) { renderChat(); if (follow) scrollToBottom(); }
+          renderHistory();
+          toast(`${added} new message${added > 1 ? "s" : ""}.`);
+        }
+      }
+    }
+
+    $("telegramBtn").addEventListener("click", () => {
+      if (!readStore(localStorage, FEED_KEY)) {
+        const key = (prompt("Enter the access key (the X-Feed-Key value set in n8n):") || "").trim();
+        if (!key) return;
+        if (!writeStore(localStorage, FEED_KEY, key)) return toast("Browser storage is blocked.");
+        writeStore(localStorage, FEED_CURSOR, null);
+      }
+      syncTelegram(true);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - lastSync > 15000) syncTelegram(false);
+    });
+    if (AUTO_SYNC_MS) setInterval(() => { if (document.visibilityState === "visible") syncTelegram(false); }, AUTO_SYNC_MS);
+
+    /* ---------- Events ---------- */
+    $("openDrawerBtn").addEventListener("click", openDrawer);
+    $("closeDrawerBtn").addEventListener("click", closeDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+    $("newChatBtn").addEventListener("click", newChat);
+    $("headerResetBtn").addEventListener("click", newChat);
+    $("exportBtn").addEventListener("click", exportChat);
+    searchInput.addEventListener("input", renderHistory);
+
+    voiceLang.value = readStore(localStorage, "khosravi_voice_lang") || "fa-IR";
+    voiceLang.addEventListener("change", () => { stopListening(); writeStore(localStorage, "khosravi_voice_lang", voiceLang.value); });
+
+    promptInput.addEventListener("input", resizeInput);
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); handleSend(); }
+    });
+    promptInput.addEventListener("paste", (e) => {
+      if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); }
+    });
+    sendBtn.addEventListener("click", () => (run ? stopGeneration() : handleSend()));
+    micBtn.addEventListener("click", toggleMic);
+    $("attachBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => { await addFiles(fileInput.files); fileInput.value = ""; });
+
+    // Drag & drop files onto the page
+    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files");
+    document.addEventListener("dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); composerBox.classList.add("dragging"); } });
+    document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) composerBox.classList.remove("dragging"); });
+    document.addEventListener("drop", (e) => {
+      composerBox.classList.remove("dragging");
+      if (hasFiles(e)) { e.preventDefault(); addFiles(e.dataTransfer.files); }
+    });
+
+    chatColumn.addEventListener("click", (e) => {
+      const btn = e.target.closest(".code-copy");
+      if (btn) copyText(btn.closest(".code-block").querySelector("code").textContent, btn);
+    });
+    chatScroll.addEventListener("scroll", updateScrollBtn);
+    scrollBtn.addEventListener("click", () => chatScroll.scrollTo({ top: chatScroll.scrollHeight, behavior: "smooth" }));
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && e.code === "KeyO") { e.preventDefault(); newChat(); }
+      else if (e.key === "Escape") {
+        if (drawer.classList.contains("open")) closeDrawer();
+        else stopGeneration();
+      }
+    });
+
+    // Keep history in sync when the page is open in more than one tab
+    window.addEventListener("storage", (e) => {
+      if (e.key !== STORE_KEY || run) return;
+      conversations = loadConversations();
+      if (!activeConv()) activeId = null;
+      renderChat();
+      renderHistory();
+    });
+
+    // Starter Chips
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => { if (!run) submitMessage(chip.getAttribute("data-prompt"), []); });
+    });
+
+    activeId = readStore(sessionStorage, "khosravi_active");
+    if (!activeConv()) activeId = null;
+    renderChat();
+    renderHistory();
+    updateSendButton();
+    if (activeId) scrollToBottom();
+    updateTelegramBtn();
+    syncTelegram(false);
+  </script>
+</body>
+</html>
